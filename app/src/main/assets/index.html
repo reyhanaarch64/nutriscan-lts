@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>NutriScan</title>
+    <link rel="stylesheet" href="css/fa.css" />
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+    <div class="app-header">
+        <i class="fas fa-leaf"></i>
+        <h1>NutriScan</h1>
+        <div class="header-icons">
+            <i class="fas fa-camera" id="navScan"></i>
+            <i class="fas fa-compass" id="navExplore"></i>
+            <i class="fas fa-cog" id="settingsIcon"></i>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- ===================== SCREEN: SCAN ===================== -->
+        <div class="upload-screen" id="scanScreen">
+
+            <div class="upload-area" id="uploadArea">
+                <div id="uploadPrompt">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <div class="upload-text">Ketuk untuk pilih foto makanan</div>
+                    <div class="upload-sub">atau pakai kamera / galeri</div>
+                </div>
+                <div class="preview-container" id="previewContainer" style="display:none;">
+                    <img class="preview-image" id="previewImage" src="" />
+                    <div class="remove-image" id="removeImageBtn"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="upload-source-buttons">
+                    <button type="button" class="btn-source primary" id="btnCamera"><i class="fas fa-camera"></i><span>Kamera</span></button>
+                    <button type="button" class="btn-source" id="btnGallery"><i class="fas fa-image"></i><span>Galeri</span></button>
+                </div>
+            </div>
+            <input type="file" id="fileInputGallery" accept="image/*" style="display:none;" />
+
+            <div class="manual-input">
+                <label><i class="fas fa-pen"></i>Nama makanan (opsional, bantu AI lebih akurat)</label>
+                <input type="text" id="manualFoodName" placeholder="contoh: nasi padang rendang" />
+            </div>
+
+            <button type="button" class="btn-identify" id="btnIdentify"><i class="fas fa-search"></i> Identifikasi Makanan</button>
+
+            <div class="disclaimer">
+                <i class="fas fa-info-circle"></i> Hasil identifikasi AI bersifat estimasi, bisa saja tidak 100% akurat. Gunakan sebagai referensi, bukan acuan medis.
+            </div>
+        </div>
+
+        <!-- ===================== SCREEN: EXPLORE ===================== -->
+        <div class="upload-screen hidden" id="exploreScreen">
+            <div id="exploreList"></div>
+        </div>
+
+        <!-- ===================== SCREEN: RESULT ===================== -->
+        <div class="result-screen" id="resultScreen">
+            <div class="result-header">
+                <div class="back-btn" id="resultBackBtn"><i class="fas fa-arrow-left"></i></div>
+                <h1 style="font-size:18px;flex:1;">Hasil Identifikasi</h1>
+                <div class="back-btn" id="saveResultBtn" style="display:none;color:var(--accent);"><i class="fas fa-save"></i></div>
+            </div>
+            <div id="resultContent"></div>
+        </div>
+
+    </div>
+
+    <!-- ===================== MODAL: SETTINGS ===================== -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Pengaturan</h3>
+                <i class="fas fa-times" id="closeSettingsModal"></i>
+            </div>
+
+            <div class="dark-mode-toggle">
+                <span><i class="fas fa-moon"></i> Mode Gelap</span>
+                <label class="switch">
+                    <input type="checkbox" id="darkModeSwitch" />
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <button type="button" class="btn-outline" id="manageApiKeyBtn"><i class="fas fa-key"></i> Kelola API Key AI</button>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL: KELOLA API KEY ===================== -->
+    <div class="modal" id="apiKeyManageModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>API Key AI</h3>
+                <i class="fas fa-times" id="closeApiKeyManageModal"></i>
+            </div>
+
+            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+                Semua key yang aktif dipakai bergiliran: kalau 1 provider kena limit, otomatis pindah ke key aktif lain.
+            </p>
+
+            <div id="apiKeyList"></div>
+
+            <button type="button" class="btn-save" id="addApiKeyBtn" style="margin-top:12px;"><i class="fas fa-plus"></i> Tambah API Key</button>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL: TAMBAH/EDIT API KEY ===================== -->
+    <div class="modal" id="apiKeyAddModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="apiKeyAddModalTitle">Tambah API Key</h3>
+                <i class="fas fa-times" id="closeApiKeyAddModal"></i>
+            </div>
+
+            <div class="form-group" id="providerGridWrap">
+                <label>Pilih Provider</label>
+                <div class="provider-grid" id="providerGrid"></div>
+            </div>
+
+            <div class="form-group" id="editProviderLabelWrap" style="display:none;">
+                <label>Provider</label>
+                <div class="apikey-item" style="margin-bottom:0;">
+                    <span class="provider-badge" id="editProviderLabel"></span>
+                    <span style="font-size:12px;color:var(--text-secondary);">provider tidak bisa diganti, hapus &amp; tambah baru kalau mau pindah provider</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>API Key</label>
+                <input type="text" id="addApiKeyInput" placeholder="tempel API key di sini" autocapitalize="off" autocorrect="off" />
+            </div>
+
+            <div class="form-group">
+                <label>Nama Model (opsional)</label>
+                <input type="text" id="addApiKeyModelInput" placeholder="kosongkan buat pakai default" autocapitalize="off" autocorrect="off" />
+                <div class="hint">Custom model name kalau mau pakai model selain default provider ini.</div>
+            </div>
+
+            <button type="button" class="btn-save" id="saveApiKeyBtn">Simpan API Key</button>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL: KONFIRMASI (pengganti confirm()) ===================== -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content" style="max-width:380px;">
+            <div class="modal-header">
+                <h3 id="confirmModalTitle">Konfirmasi</h3>
+            </div>
+            <p id="confirmModalMessage" style="font-size:14px;color:var(--text-secondary);margin-bottom:24px;"></p>
+            <button type="button" class="btn-save" id="confirmModalBtn">Ya</button>
+            <button type="button" class="btn-outline" id="confirmModalCancelBtn" style="margin-top:10px;">Batal</button>
+        </div>
+    </div>
+
+    <!-- toast container (pengganti alert()) -->
+    <div id="toastContainer" style="position:fixed;bottom:20px;left:0;right:0;display:flex;flex-direction:column;align-items:center;z-index:2000;pointer-events:none;"></div>
+
+    <script src="js/bridge.js"></script>
+    <script src="js/modal.js"></script>
+    <script src="js/result.js"></script>
+    <script src="js/scan.js"></script>
+    <script src="js/explore.js"></script>
+    <script src="js/apikeys.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
