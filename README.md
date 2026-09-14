@@ -1,119 +1,282 @@
 # NutriScan LTS
 
-NutriScan LTS adalah aplikasi Android untuk menganalisis makanan menggunakan AI langsung dari kamera atau gambar yang dipilih pengguna. Aplikasi ini dirancang agar ringan, berjalan di Android lama, dan mendukung beberapa provider AI dengan sistem API Key yang dapat diganti langsung dari aplikasi.
+NutriScan LTS adalah aplikasi Android berbasis **WebView + Java** yang digunakan untuk melakukan analisis kandungan gizi makanan menggunakan teknologi **Artificial Intelligence (AI)**. Aplikasi ini menggabungkan antarmuka web (HTML, CSS, JavaScript) dengan implementasi native Android melalui JavaScript Bridge sehingga tetap ringan, cepat, dan kompatibel dengan perangkat Android berspesifikasi rendah.
 
-Versi **LTS (Long Term Support)** merupakan versi yang lebih stabil dan menjadi pengembangan utama dari NutriScan.
-
----
-
-## Fitur
-
-- Scan makanan menggunakan kamera.
-- Upload gambar dari galeri.
-- Analisis nutrisi menggunakan AI.
-- Riwayat hasil scan tersimpan secara lokal (SQLite).
-- Mendukung beberapa API Key untuk setiap provider.
-- Otomatis mencoba API Key berikutnya jika API sebelumnya gagal atau sudah limit.
-- Hasil scan dapat dibuka kembali dari halaman riwayat.
+Versi **LTS (Long Term Support)** difokuskan pada stabilitas, kompatibilitas jangka panjang, dan kemudahan pemeliharaan kode.
 
 ---
 
-## Provider AI
+## Daftar Isi
 
-NutriScan LTS mendukung **3 provider AI**.
-
-| Provider | Status |
-|----------|--------|
-| Gemini | Direkomendasikan |
-| Groq | Didukung |
-| OpenAI | Didukung |
-
-### Kenapa Gemini direkomendasikan?
-
-Gemini menjadi provider utama yang direkomendasikan karena:
-
-- API Key relatif lebih stabil.
-- Jawaban lebih konsisten untuk analisis makanan dan nutrisi.
-- Mendukung input gambar (Vision).
-- Mudah digunakan tanpa batasan yang terlalu ketat.
-
-### OpenAI
-
-- Mendukung analisis gambar.
-- Membutuhkan API Key dari OpenAI.
-- Sebagian besar model Vision menggunakan API berbayar.
-
-### Groq
-
-- Mendukung model Vision tertentu.
-- Memiliki batas penggunaan (rate limit) yang lebih ketat dibanding Gemini.
-- Cocok sebagai provider cadangan.
-
-> **DeepSeek sudah dihapus** dari NutriScan LTS karena saat ini belum menyediakan dukungan Vision yang digunakan aplikasi ini.
+- [Tentang Proyek](#tentang-proyek)
+- [Fitur Utama](#fitur-utama)
+- [Arsitektur Aplikasi](#arsitektur-aplikasi)
+- [Struktur Proyek](#struktur-proyek)
+- [Teknologi yang Digunakan](#teknologi-yang-digunakan)
+- [Cara Kerja Scan](#cara-kerja-scan)
+- [Persyaratan Sistem](#persyaratan-sistem)
+- [Permission Android](#permission-android)
+- [Penyimpanan Data](#penyimpanan-data)
+- [Build Project](#build-project)
+- [Roadmap](#roadmap)
+- [Status Proyek](#status-proyek)
+- [Lisensi](#lisensi)
 
 ---
 
-## Kamera
+## Tentang Proyek
 
-Versi LTS membawa peningkatan besar pada kamera.
+NutriScan LTS dikembangkan sebagai aplikasi pemindai makanan berbasis AI yang mampu mengenali makanan dari gambar, kemudian menghasilkan informasi nutrisi secara otomatis.
 
-### Fitur baru
+Aplikasi tidak menggunakan backend khusus. Semua komunikasi dilakukan langsung antara aplikasi Android dan provider AI yang dipilih pengguna.
 
-- Flash (senter) dapat diaktifkan atau dimatikan langsung dari kamera.
-- Mode fokus agar objek makanan lebih mudah ditangkap dengan jelas.
-- Menggunakan resolusi kamera tertinggi yang tersedia di perangkat.
-- Preview kamera tetap dioptimalkan agar hasil foto lebih tajam.
+Tujuan utama proyek:
 
-Perubahan ini meningkatkan kualitas analisis AI karena gambar yang dikirim memiliki detail lebih tinggi dibanding versi sebelumnya.
+- Analisis makanan dari foto.
+- Mendukung banyak provider AI dalam satu aplikasi.
+- Penyimpanan riwayat scan secara lokal.
+- Kompatibel dengan Android lama maupun baru.
+- Struktur kode sederhana dan mudah dikembangkan.
 
 ---
 
-## Cara menggunakan
+## Fitur Utama
 
-1. Buka aplikasi.
-2. Pilih provider AI (disarankan Gemini).
-3. Masukkan API Key.
-4. Ambil foto makanan atau pilih gambar dari galeri.
-5. Tekan **Scan**.
-6. AI akan mengembalikan informasi nutrisi makanan.
+### Analisis makanan menggunakan AI
+
+Pengguna dapat:
+
+- Mengambil foto menggunakan kamera.
+- Memilih gambar dari galeri.
+- Mengirim gambar ke AI untuk dianalisis.
+
+### Multi AI Provider
+
+Provider yang didukung:
+
+- Google Gemini
+- OpenAI
+- Groq
+- DeepSeek
+
+Aplikasi memiliki sistem fallback sehingga dapat berpindah ke provider lain ketika provider utama gagal atau terkena rate limit.
+
+### Riwayat Scan
+
+Semua hasil scan disimpan secara lokal menggunakan SQLite.
+
+Data yang disimpan meliputi:
+
+- Nama makanan.
+- Ringkasan analisis AI.
+- Lokasi gambar.
+- Waktu scan.
+
+### Manajemen API Key
+
+Fitur:
+
+- Menambahkan API Key.
+- Mengubah API Key.
+- Menghapus API Key.
+- Mengaktifkan atau menonaktifkan provider tertentu.
+
+### Dark Mode
+
+Tema terang dan gelap tersedia dan disimpan secara lokal.
+
+### Optimasi Perangkat Lama
+
+Beberapa optimasi:
+
+- Kompresi gambar sebelum upload.
+- Resize gambar otomatis.
+- UI ringan berbasis WebView.
+- Font Awesome disimpan secara offline.
+
+---
+
+## Arsitektur Aplikasi
+
+```text
+Android (Java)
+│
+├── MainActivity
+├── WebAppInterface
+├── SQLite Database
+├── AI Provider Manager
+└── CameraCaptureActivity
+        │
+        ▼
+WebView
+│
+├── HTML
+├── CSS
+└── JavaScript
+    ├── Scan
+    ├── Explore
+    ├── Result
+    └── Modal
+```
+
+Komunikasi antara JavaScript dan Android dilakukan menggunakan `@JavascriptInterface`.
+
+---
+
+## Struktur Proyek
+
+```text
+nutriscanLts/
+├── app/
+│   ├── src/main/
+│   │   ├── assets/
+│   │   │   ├── css/
+│   │   │   ├── js/
+│   │   │   ├── webfonts/
+│   │   │   └── index.html
+│   │   ├── java/com/nutriscan/beta/
+│   │   │   ├── ai/
+│   │   │   ├── bridge/
+│   │   │   ├── camera/
+│   │   │   ├── db/
+│   │   │   ├── model/
+│   │   │   ├── util/
+│   │   │   └── MainActivity.java
+│   │   ├── res/
+│   │   └── AndroidManifest.xml
+│   ├── build.gradle
+│   └── proguard-rules.pro
+├── build.gradle
+└── settings.gradle
+```
+
+### Penjelasan Folder
+
+| Folder | Fungsi |
+|--------|--------|
+| `assets/css` | Stylesheet aplikasi. |
+| `assets/js` | Logika frontend aplikasi. |
+| `assets/webfonts` | Font Awesome offline. |
+| `ai` | Implementasi provider AI. |
+| `bridge` | Komunikasi Java ↔ JavaScript. |
+| `camera` | Kamera native Android. |
+| `db` | SQLite helper dan DAO. |
+| `model` | Model data aplikasi. |
+| `util` | Helper HTTP, prompt AI, dan utilitas gambar. |
+| `res` | Layout, drawable, string, dan resource Android. |
+
+---
+
+## Teknologi yang Digunakan
+
+| Teknologi | Keterangan |
+|-----------|------------|
+| Java 7 | Native Android. |
+| Android WebView | Engine UI aplikasi. |
+| HTML5 | Tampilan aplikasi. |
+| CSS3 | Styling antarmuka. |
+| JavaScript (ES5) | Logika frontend. |
+| SQLite | Database lokal. |
+| Font Awesome | Ikon offline. |
+
+---
+
+## Cara Kerja Scan
+
+1. Pengguna memilih kamera atau galeri.
+2. Gambar dikompresi dan di-resize.
+3. Gambar dikonversi menjadi Base64.
+4. Prompt nutrisi dibuat di sisi Java.
+5. AI provider menerima gambar.
+6. Respons AI diparsing menjadi format aplikasi.
+7. Data disimpan ke SQLite.
+8. Halaman hasil ditampilkan.
+
+---
+
+## Persyaratan Sistem
+
+| Komponen | Minimum |
+|----------|---------|
+| Android | 5.0 (API 21) |
+| Target SDK | 31 |
+| Bahasa Native | Java 7 |
+| Internet | Diperlukan untuk analisis AI |
+
+---
+
+## Permission Android
+
+Permission yang digunakan aplikasi:
+
+- `android.permission.INTERNET`
+- `android.permission.CAMERA`
+- `android.permission.READ_EXTERNAL_STORAGE`
+- `android.permission.WRITE_EXTERNAL_STORAGE`
+
+Permission digunakan hanya untuk fitur aplikasi.
 
 ---
 
 ## Penyimpanan Data
 
-Semua data disimpan secara lokal menggunakan SQLite.
+NutriScan LTS menggunakan **SQLite** sebagai penyimpanan lokal.
 
-Data yang disimpan meliputi:
+Database menyimpan:
 
-- Riwayat scan.
-- Informasi nutrisi hasil AI.
-- API Key untuk setiap provider.
+- API Key provider.
+- Riwayat scan makanan.
+- Metadata gambar.
+- Hasil analisis AI.
 
-Tidak diperlukan server tambahan untuk menyimpan riwayat.
-
----
-
-## Teknologi yang digunakan
-
-- Java 7
-- Android SDK
-- CameraX
-- SQLite
-- HTML, CSS, dan JavaScript (WebView Interface)
-- Gemini API
-- Groq API
-- OpenAI API
+Tidak ada server milik aplikasi yang menyimpan data pengguna.
 
 ---
 
-## Persyaratan
+## Build Project
 
-- Android 6.0 (Marshmallow) atau lebih baru.
-- Koneksi internet untuk proses analisis AI.
-- API Key dari salah satu provider yang didukung.
+Clone repository.
+
+```bash
+git clone https://github.com/reyhanaarch64/nutriscan-lts.git
+```
+
+Masuk ke folder proyek.
+
+```bash
+cd nutriscan-lts
+```
+
+Build menggunakan Android Studio atau AIDE.
 
 ---
 
-## Catatan
+## Roadmap
 
-NutriScan LTS merupakan proyek pribadi yang dikembangkan sebagai aplikasi analisis nutrisi berbasis AI dengan fokus pada kompatibilitas Android lama, penggunaan yang ringan, dan dukungan beberapa provider AI tanpa bergantung pada satu layanan saja.
+Fitur yang direncanakan:
+
+- [ ] WebView Camera API.
+- [ ] Auto fallback AI provider.
+- [ ] Edit dan salin API Key.
+- [ ] Riwayat scan yang dapat dibuka kembali.
+- [ ] Peningkatan optimasi gambar.
+- [ ] Perbaikan kompatibilitas Android lama.
+
+---
+
+## Status Proyek
+
+**Status:** Active Development (LTS Branch)
+
+Fokus pengembangan:
+
+- Stabilitas aplikasi.
+- Optimasi performa.
+- Kompatibilitas provider AI.
+- Perbaikan bug.
+
+---
+
+## Lisensi
+
+Proyek ini merupakan perangkat lunak **open-source**. Informasi lisensi akan ditambahkan pada rilis resmi.
